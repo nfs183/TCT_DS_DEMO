@@ -116,9 +116,9 @@ export function BookingSkeleton() {
       <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-400)] px-[var(--space-800)] pt-[var(--space-1000)] pb-[var(--space-600)]">
         {block('h-4 w-40')}
         {block('mt-[var(--space-400)] h-9 w-80')}
-        <div className="flex gap-[var(--space-200)] overflow-hidden">
-          {['w-32', 'w-24', 'w-20', 'w-16', 'w-24', 'w-20'].map((width, i) => (
-            <span key={i} className={`booking-skeleton h-9 shrink-0 rounded-[var(--radius-full)] ${width}`} />
+        <div className="grid shrink-0 grid-cols-3 gap-[var(--space-200)]">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <span key={i} className="booking-skeleton h-16 rounded-[var(--radius-300)]" />
           ))}
         </div>
         {block('h-[240px] shrink-0 rounded-[var(--radius-300)]')}

@@ -1,22 +1,43 @@
 // Figma: "Schedule maintenance dialog · v3" (138:1280) in file zI4W1cnbamd4B0DObzfoTO, a
 // modal over the vehicle detail screens: three steps, then a confirmation. Sample data.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { preload } from 'react-dom'
 import calendar from '../assets/icons/calendar.svg'
 import checkOnAccent from '../assets/icons/check-on-accent.svg'
 import clock from '../assets/icons/clock.svg'
 import close from '../assets/icons/close.svg'
+import serviceIcon from '../assets/icons/work-service.svg'
+import serviceIconAccent from '../assets/icons/work-service-accent.svg'
+import oilIcon from '../assets/icons/work-oil.svg'
+import oilIconAccent from '../assets/icons/work-oil-accent.svg'
+import brakesIcon from '../assets/icons/work-brakes.svg'
+import brakesIconAccent from '../assets/icons/work-brakes-accent.svg'
+import tiresIcon from '../assets/icons/work-tires.svg'
+import tiresIconAccent from '../assets/icons/work-tires-accent.svg'
+import inspectionIcon from '../assets/icons/work-inspection.svg'
+import inspectionIconAccent from '../assets/icons/work-inspection-accent.svg'
+import repairIcon from '../assets/icons/work-repair.svg'
+import repairIconAccent from '../assets/icons/work-repair-accent.svg'
 import driver from '../assets/photos/driver.jpg'
-import van from '../assets/photos/van.jpg'
 import { saveBooking } from '../booking'
 import { BookingMark, BookingSkeleton, StepIndicator } from '../components/BookingMotion'
 import { Button } from '../components/Button'
-import { FilterChip } from '../components/FilterChip'
 import { IconButton } from '../components/IconButton'
 import { MapPanel, type MapPlace } from '../components/MapPanel'
 import { NoteComposer, VoiceDuration, VoicePlayer, type VoiceNote } from '../components/NoteComposer'
 import { Picker } from '../components/Picker'
+import { VanPhoto, vanImages } from '../components/VanPhoto'
+import { WorkTile } from '../components/WorkTile'
 
-const works = ['Periodic service', 'Oil change', 'Brakes', 'Tires', 'Inspection', 'Repair']
+// "due" is sample data, matching the service date in the vehicle panel.
+const works: { label: string; icon: string; selectedIcon: string; due?: string }[] = [
+  { label: 'Periodic service', icon: serviceIcon, selectedIcon: serviceIconAccent, due: 'Due in 35 days' },
+  { label: 'Oil change', icon: oilIcon, selectedIcon: oilIconAccent },
+  { label: 'Brakes', icon: brakesIcon, selectedIcon: brakesIconAccent },
+  { label: 'Tires', icon: tiresIcon, selectedIcon: tiresIconAccent, due: 'Winter tires due' },
+  { label: 'Inspection', icon: inspectionIcon, selectedIcon: inspectionIconAccent },
+  { label: 'Repair', icon: repairIcon, selectedIcon: repairIconAccent },
+]
 const dates = ['Mon, Dec 14', 'Tue, Dec 15', 'Wed, Dec 16', 'Thu, Dec 17', 'Fri, Dec 18']
 const times = ['8:00 AM', '8:30 AM', '9:00 AM', '9:30 AM', '10:00 AM']
 
@@ -42,7 +63,7 @@ function VehiclePanel() {
   const [contacted, setContacted] = useState(false)
   return (
     <aside aria-label="Vehicle" className="flex w-[304px] shrink-0 flex-col overflow-y-auto bg-[var(--color-bg-subtle)] max-[800px]:hidden">
-      <img src={van} alt="Sample photo of the van" className="h-[192px] w-full shrink-0 object-cover" />
+      <VanPhoto className="h-[192px] w-full shrink-0" />
       <div className="flex flex-1 flex-col gap-[var(--space-600)] p-[var(--space-600)]">
         <div className="flex flex-col gap-[var(--space-50)]">
           <p className="type-heading-h3">Renault Master L2H2</p>
@@ -118,9 +139,12 @@ function Checkbox({ label, checked, onChange }: { label: string; checked: boolea
 
 // Mount it to open it; it starts empty every time.
 export function ScheduleMaintenance({ onClose }: { onClose: () => void }) {
+  // Fetched while the skeleton shows, so the van has its pictures before it drives in.
+  vanImages.forEach((url) => preload(url, { as: 'image' }))
   const titleId = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
+  const pressedOutside = useRef(false)
 
   const [step, setStep] = useState<1 | 2 | 3 | 'booking' | 'booked'>(1)
   const [loading, setLoading] = useState(true)
@@ -179,15 +203,27 @@ export function ScheduleMaintenance({ onClose }: { onClose: () => void }) {
   const compact = step === 'booking' || step === 'booked'
 
   const dismiss = () => dialog.current!.close()
-  const toggleWork = (item: string) => setWork(works.filter((w) => (w === item ? !work.includes(w) : work.includes(w))))
+
+  // A click on the backdrop reaches the dialog itself, outside its box.
+  const isOutside = ({ target, clientX, clientY }: MouseEvent) => {
+    const box = dialog.current!.getBoundingClientRect()
+    return target === dialog.current && (clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom)
+  }
+
+  // Kept in the order of the tiles, however they were picked.
+  const toggleWork = (item: string) =>
+    setWork((picked) => works.map((w) => w.label).filter((w) => (w === item ? !picked.includes(w) : picked.includes(w))))
 
   return (
     <dialog
       ref={dialog}
       aria-labelledby={titleId}
       onClose={onClose}
+      onPointerDown={(event) => (pressedOutside.current = isOutside(event.nativeEvent))}
+      // Pressed and released outside: a map drag or text selection that ends there does not close.
+      onClick={(event) => pressedOutside.current && isOutside(event.nativeEvent) && dismiss()}
       // The shadow has no Figma variable, and the backdrop is not designed.
-      className={`booking-dialog m-auto max-w-[calc(100vw-var(--space-800))] overflow-hidden rounded-[var(--radius-400)] border-[length:var(--border-width-100)] border-[var(--color-border-default)] bg-[var(--color-bg-default)] text-[color:var(--color-fg-primary)] shadow-[0_10px_32px_0_rgba(19,27,46,0.13)] backdrop:bg-[rgba(19,27,46,0.4)] ${
+      className={`booking-dialog m-auto max-w-[calc(100vw-var(--space-800))] overflow-hidden rounded-[var(--radius-400)] border-[length:var(--border-width-100)] border-[var(--color-border-default)] bg-[var(--color-bg-default)] text-[color:var(--color-fg-primary)] shadow-[0_10px_32px_0_rgba(19,27,46,0.13)] backdrop:bg-[rgba(19,27,46,0.4)] backdrop:backdrop-blur-[4px] ${
         compact ? 'booking-compact w-[480px]' : 'h-[656px] max-h-[calc(100dvh-var(--space-800))] w-[960px]'
       }`}
     >
@@ -242,9 +278,9 @@ export function ScheduleMaintenance({ onClose }: { onClose: () => void }) {
 
                 {step === 1 && (
                   <>
-                    <div role="group" aria-label="Type of work" className="flex flex-wrap gap-[var(--space-200)]">
+                    <div role="group" aria-label="Type of work" className="grid shrink-0 grid-cols-3 gap-[var(--space-200)] max-[600px]:grid-cols-2">
                       {works.map((item) => (
-                        <FilterChip key={item} label={item} selected={work.includes(item)} onClick={() => toggleWork(item)} />
+                        <WorkTile key={item.label} {...item} selected={work.includes(item.label)} onClick={() => toggleWork(item.label)} />
                       ))}
                     </div>
                     <NoteComposer text={note} onTextChange={setNote} voice={voice} onVoiceChange={setVoice} />

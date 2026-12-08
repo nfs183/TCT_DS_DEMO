@@ -209,6 +209,32 @@
   .booking-dialog button:not(:disabled):active { scale: 0.95; }
   /* Chosen chips and map pins pop. */
   .booking-dialog button[aria-pressed='true'] { animation: booking-pick 320ms ease-out; }
+  /* Work tiles are wide, so they pop less. */
+  .booking-dialog button[data-tile][aria-pressed='true'] { animation-name: booking-pick-tile; }
+
+  /* The van drives in along its own heading, dips as it brakes, then the real photo takes over. */
+  .van-drive {
+    transform-origin: 320px 340px;
+    animation: van-drive 1.3s cubic-bezier(0.2, 0.6, 0.2, 1) 150ms backwards;
+  }
+  .van-wheel { animation: van-wheel 1.3s cubic-bezier(0.2, 0.6, 0.2, 1) 150ms backwards; }
+  .van-body {
+    transform-origin: 540px 330px;
+    animation: van-brake 650ms ease-in-out 1.2s;
+  }
+  .van-settled { animation: booking-fade 300ms ease-out 1.85s backwards; }
+
+  @keyframes van-drive {
+    from { translate: 600px -85px; scale: 0.84; }
+  }
+  /* Counter-clockwise, as for a van rolling to the left. */
+  @keyframes van-wheel {
+    from { rotate: 720deg; }
+  }
+  @keyframes van-brake {
+    35% { rotate: -0.9deg; }
+    70% { rotate: 0.35deg; }
+  }
 
   .booking-skeleton {
     background-image: linear-gradient(100deg, transparent 30%, var(--color-bg-subtle) 50%, transparent 70%);
@@ -246,6 +272,9 @@
   }
   @keyframes booking-pick {
     45% { scale: 1.08; }
+  }
+  @keyframes booking-pick-tile {
+    45% { scale: 1.03; }
   }
   @keyframes booking-shimmer {
     from { background-position: 120% 0; }
