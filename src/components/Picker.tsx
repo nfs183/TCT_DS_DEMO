@@ -14,12 +14,18 @@ type PickerProps = SelectHTMLAttributes<HTMLSelectElement> & {
 export function Picker({ label, icon, placeholder, options, ...props }: PickerProps) {
   const id = useId()
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-100)]">
+    <div className={`flex min-w-0 flex-1 flex-col gap-[var(--space-100)] ${props.disabled ? 'opacity-40' : ''}`}>
       <label htmlFor={id} className="type-label-small">
         {label}
       </label>
       <div className="relative">
-        <select id={id} defaultValue="" className="picker type-body-regular" {...props}>
+        <select
+          id={id}
+          // Uncontrolled unless a value is passed.
+          defaultValue={props.value === undefined ? '' : undefined}
+          className="picker type-body-regular disabled:cursor-not-allowed"
+          {...props}
+        >
           <option value="" disabled hidden>
             {placeholder}
           </option>

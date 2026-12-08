@@ -1,4 +1,5 @@
 // Figma: "03 · Vehicle detail" (7:789). Static data copied from the frame.
+import { useState } from 'react'
 import kpiFuel from '../assets/icons/kpi-fuel.svg'
 import locationAccent from '../assets/icons/location-accent.svg'
 import location from '../assets/icons/location.svg'
@@ -6,6 +7,7 @@ import maintenanceAccent from '../assets/icons/maintenance-accent.svg'
 import maintenancePrimary from '../assets/icons/maintenance-primary.svg'
 import vehicle40 from '../assets/icons/vehicle-40.svg'
 import vehicle from '../assets/icons/vehicle.svg'
+import { useBooking } from '../booking'
 import { Button } from '../components/Button'
 import { DataPair } from '../components/DataPair'
 import { KpiCard } from '../components/KpiCard'
@@ -36,40 +38,61 @@ const muted = 'type-caption-regular text-[color:var(--color-fg-secondary)]'
 const panel = 'card flex flex-col gap-[var(--space-400)] p-[var(--space-600)]'
 const placeholder = 'flex h-40 items-center justify-center rounded-[var(--radius-200)] bg-[var(--color-bg-muted)]'
 
-const openScheduleMaintenance = () =>
-  (document.getElementById('schedule-maintenance') as HTMLDialogElement).showModal()
+// Shared by both detail frames. The dialog exists only while it is open.
+function Header({ showBooking = false }: { showBooking?: boolean }) {
+  const [scheduling, setScheduling] = useState(false)
+  const booking = useBooking()
+  return (
+    <>
+      <header className="flex flex-col gap-[var(--space-200)]">
+        <nav aria-label="Breadcrumb">
+          <ol className={`flex gap-[var(--space-200)] ${muted}`}>
+            <li>
+              <a href="#/vehicles" className="type-label-small text-[color:var(--color-fg-accent)]">
+                Vehicles
+              </a>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current="page">GE-482-KT</li>
+          </ol>
+        </nav>
+        <div className="flex items-center gap-[var(--space-300)]">
+          <h1 className="type-heading-h1">Renault Master L2H2</h1>
+          <StatusBadge status="active" />
+          <span className="flex-1" />
+          <Button variant="secondary">Edit</Button>
+          <Button icon={maintenancePrimary} onClick={() => setScheduling(true)}>
+            Schedule maintenance
+          </Button>
+        </div>
+        <p className="type-body-regular text-[color:var(--color-fg-secondary)]">
+          GE-482-KT · 12 m³ utility van · Lyon Gerland site
+        </p>
+        {showBooking && booking && (
+          <p className="type-label-small w-fit rounded-[var(--radius-full)] bg-[var(--color-bg-success-subtle)] px-[var(--space-300)] py-[var(--space-100)] text-[color:var(--color-fg-success)]">
+            Service booked: {booking.date} at {booking.time} · {booking.garage}
+          </p>
+        )}
+      </header>
+      {scheduling && <ScheduleMaintenance onClose={() => setScheduling(false)} />}
+    </>
+  )
+}
 
-// Blocks both detail frames share. The dialog is hidden until the button opens it.
-const header = (
-  <>
-    <header className="flex flex-col gap-[var(--space-200)]">
-      <nav aria-label="Breadcrumb">
-        <ol className={`flex gap-[var(--space-200)] ${muted}`}>
-          <li>
-            <a href="#/vehicles" className="type-label-small text-[color:var(--color-fg-accent)]">
-              Vehicles
-            </a>
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current="page">GE-482-KT</li>
-        </ol>
-      </nav>
-      <div className="flex items-center gap-[var(--space-300)]">
-        <h1 className="type-heading-h1">Renault Master L2H2</h1>
-        <StatusBadge status="active" />
-        <span className="flex-1" />
-        <Button variant="secondary">Edit</Button>
-        <Button icon={maintenancePrimary} onClick={openScheduleMaintenance}>
-          Schedule maintenance
-        </Button>
+// The booked appointment replaces the planned date.
+function NextService() {
+  const booking = useBooking()
+  return (
+    <article className="card flex min-w-0 flex-1 flex-col gap-[var(--space-200)] bg-[var(--color-bg-accent-subtle)] p-[var(--space-500)]">
+      <div className="flex items-center gap-[var(--space-200)]">
+        <h2 className="type-body-semibold flex-1">Next service</h2>
+        <img src={maintenanceAccent} alt="" width={20} height={20} />
       </div>
-      <p className="type-body-regular text-[color:var(--color-fg-secondary)]">
-        GE-482-KT · 12 m³ utility van · Lyon Gerland site
-      </p>
-    </header>
-    <ScheduleMaintenance />
-  </>
-)
+      <p className="type-display-medium whitespace-nowrap">{booking ? `${booking.date.split(', ')[1]}, 2026` : 'Jan 12, 2027'}</p>
+      <p className="type-label-small text-[color:var(--color-fg-secondary)]">{booking ? `${booking.time} · ${booking.garage}` : 'Lyon Gerland'}</p>
+    </article>
+  )
+}
 
 const informationPanel = (
   <section className={panel}>
@@ -116,7 +139,7 @@ const consumption = <KpiCard label="Average consumption" value="9.4 L/100 km" ic
 export function VehicleDetail() {
   return (
     <>
-      {header}
+      <Header showBooking />
 
       <div className="flex items-start gap-[var(--space-600)]">
         <div className="flex min-w-0 flex-1 flex-col gap-[var(--space-600)]">
@@ -158,18 +181,11 @@ export function VehicleDetail() {
 export function VehicleDetailV2() {
   return (
     <>
-      {header}
+      <Header />
 
       <div className="flex gap-[var(--space-600)]">
         {mileage}
-        <article className="card flex min-w-0 flex-1 flex-col gap-[var(--space-200)] bg-[var(--color-bg-accent-subtle)] p-[var(--space-500)]">
-          <div className="flex items-center gap-[var(--space-200)]">
-            <h2 className="type-body-semibold flex-1">Next service</h2>
-            <img src={maintenanceAccent} alt="" width={20} height={20} />
-          </div>
-          <p className="type-display-medium whitespace-nowrap">Jan 12, 2027</p>
-          <p className="type-label-small text-[color:var(--color-fg-secondary)]">Lyon Gerland</p>
-        </article>
+        <NextService />
         {consumption}
       </div>
 
